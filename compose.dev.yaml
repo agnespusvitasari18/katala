@@ -1,0 +1,32 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: artifacts/api-server/Dockerfile
+      target: dev
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+    volumes:
+      - ./artifacts/api-server/src:/app/artifacts/api-server/src
+      - ./lib/db/src:/app/lib/db/src
+      - ./lib/api-zod/src:/app/lib/api-zod/src
+
+  web:
+    build:
+      context: .
+      dockerfile: artifacts/katala/Dockerfile
+      target: dev
+    environment:
+      NODE_ENV: development
+      PORT: 5173
+      BASE_PATH: ${BASE_PATH:-/}
+      API_PROXY_TARGET: http://api:3000
+      VITE_MIDTRANS_CLIENT_KEY: ${VITE_MIDTRANS_CLIENT_KEY:-}
+    ports: !override
+      - "${VITE_PORT:-5173}:5173"
+    volumes:
+      - ./artifacts/katala/src:/app/artifacts/katala/src
+      - ./artifacts/katala/index.html:/app/artifacts/katala/index.html
+      - ./lib/api-client-react/src:/app/lib/api-client-react/src
+      - ./lib/api-zod/src:/app/lib/api-zod/src

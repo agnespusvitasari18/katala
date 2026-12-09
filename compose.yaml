@@ -1,0 +1,86 @@
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-katala}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-katala_secret_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-katala}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-katala} -d ${POSTGRES_DB:-katala}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db-push:
+    build:
+      context: .
+      dockerfile: docker/db/Dockerfile
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://katala:katala_secret_change_me@db:5432/katala}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  db-seed:
+    profiles: ["seed"]
+    build:
+      context: .
+      dockerfile: docker/db/Dockerfile
+    command: ["pnpm", "--filter", "@workspace/db", "seed"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://katala:katala_secret_change_me@db:5432/katala}
+    depends_on:
+      db-push:
+        condition: service_completed_successfully
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: artifacts/api-server/Dockerfile
+      target: runner
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 3000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://katala:katala_secret_change_me@db:5432/katala}
+      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
+      MIDTRANS_CLIENT_KEY: ${MIDTRANS_CLIENT_KEY:-}
+    ports:
+      - "${API_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+    depends_on:
+      db:
+        condition: service_healthy
+      db-push:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      dockerfile: artifacts/katala/Dockerfile
+      target: runner
+      args:
+        BASE_PATH: ${BASE_PATH:-/}
+        VITE_MIDTRANS_CLIENT_KEY: ${VITE_MIDTRANS_CLIENT_KEY:-}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
