@@ -206,9 +206,9 @@ PORT=5173 BASE_PATH=/ API_PROXY_TARGET=http://localhost:3000 pnpm --filter @work
 
 | Nama | NPM | Fokus Kontribusi |
 |---|---|---|
-| **Rif'an Habibi** | `2417052016` | Workspace, Environment & Shared API Contracts |
-| **Tri Lindu Aji** | `2417052032` | Database Schema, Seeder & DB Container |
-| **Agnes Pusvita Sari** | `2417052022` | Backend Express API & Multi-Stage Dockerfile |
+| **Agnes Pusvita Sari** | `2417052022` | Workspace, Environment & Shared API Contracts |
+| **Rif'an Habibi** | `2417052016` | Database Schema, Seeder & DB Container |
+| **Tri Lindu Aji** | `2417052032` | Backend Express API & Multi-Stage Dockerfile |
 | **Deliza Rahma Fhadila** | `2417052017` | Frontend React/Vite, Nginx & Docker Compose |
 
 ---
